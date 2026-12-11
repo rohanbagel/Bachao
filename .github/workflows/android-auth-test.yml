@@ -1,0 +1,40 @@
+name: Android auth test
+
+on:
+  push:
+    branches: [qa/android-auth]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install Android SDK
+        run: sdkmanager 'platforms;android-37.0'
+      - name: Build and check debug app
+        env:
+          SUPABASE_URL: ${{ vars.BACHAO_QA_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.BACHAO_QA_SUPABASE_PUBLISHABLE_KEY }}
+        run: bash ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Bachao-android-auth-debug
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/androidTest/debug/*.apk
+          if-no-files-found: error
+          retention-days: 3
