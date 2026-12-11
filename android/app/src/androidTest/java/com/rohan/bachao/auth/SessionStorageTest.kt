@@ -1,5 +1,6 @@
 package com.rohan.bachao.auth
 
+import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.jan.supabase.auth.user.UserSession
@@ -11,23 +12,25 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SessionStorageTest {
+    private val preferences = InstrumentationRegistry.getInstrumentation().targetContext
+        .getSharedPreferences("bachao_auth_session_test", Context.MODE_PRIVATE)
+
     @Test
     fun rememberMeRestoresAcrossInstancesAndSignOutClearsIt() = runBlocking {
-        val context = InstrumentationRegistry.getInstrumentation().context
-        val storage = SessionStorage(context)
+        val storage = SessionStorage(preferences)
         try {
             storage.setRememberMe(true)
             storage.saveSession(session)
 
-            val reopened = SessionStorage(context)
+            val reopened = SessionStorage(preferences)
             assertEquals(session, reopened.loadSession())
 
             val rotated = session.copy(refreshToken = "rotated-demo-token")
             reopened.saveSession(rotated)
-            assertEquals(rotated, SessionStorage(context).loadSession())
+            assertEquals(rotated, SessionStorage(preferences).loadSession())
 
             reopened.deleteSession()
-            assertNull(SessionStorage(context).loadSessionOrNull())
+            assertNull(SessionStorage(preferences).loadSessionOrNull())
         } finally {
             storage.deleteSession()
         }
@@ -35,17 +38,16 @@ class SessionStorageTest {
 
     @Test
     fun uncheckedRememberMeClearsThePriorSessionAndDoesNotSaveTheNewOne() = runBlocking {
-        val context = InstrumentationRegistry.getInstrumentation().context
-        val storage = SessionStorage(context)
+        val storage = SessionStorage(preferences)
         try {
             storage.setRememberMe(true)
             storage.saveSession(session)
-            assertEquals(session, SessionStorage(context).loadSession())
+            assertEquals(session, SessionStorage(preferences).loadSession())
 
             storage.setRememberMe(false)
             storage.saveSession(session)
             assertEquals(session, storage.loadSession())
-            assertNull(SessionStorage(context).loadSessionOrNull())
+            assertNull(SessionStorage(preferences).loadSessionOrNull())
         } finally {
             storage.deleteSession()
         }

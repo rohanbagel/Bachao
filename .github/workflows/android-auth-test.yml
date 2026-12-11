@@ -4,6 +4,11 @@ on:
   push:
     branches: [qa/android-auth]
   workflow_dispatch:
+    inputs:
+      live_auth:
+        description: Exercise sign-in with the temporary QA account
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -49,6 +54,10 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Verify session storage on Android
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          BACHAO_LIVE_AUTH: ${{ inputs.live_auth }}
+          BACHAO_QA_EMAIL: ${{ inputs.live_auth && secrets.BACHAO_QA_EMAIL || '' }}
+          BACHAO_QA_PASSWORD: ${{ inputs.live_auth && secrets.BACHAO_QA_PASSWORD || '' }}
         with:
           api-level: 35
           arch: x86_64
@@ -58,3 +67,4 @@ jobs:
             adb install android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell am instrument -w -e class com.rohan.bachao.auth.SessionStorageTest com.rohan.bachao.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/session-storage.log"
             grep -Eq 'OK \(2 tests\)' "$RUNNER_TEMP/session-storage.log"
+            if [ "${BACHAO_LIVE_AUTH:-}" = true ]; then bash android/ci/verify-live-auth.sh; fi

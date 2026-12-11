@@ -1,6 +1,8 @@
 package com.rohan.bachao.auth
 
+import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -19,10 +21,9 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-class SessionStorage(context: Context) : SessionManager {
-    private val preferences = context.applicationContext.getSharedPreferences(
-        PREFERENCES_NAME,
-        Context.MODE_PRIVATE,
+internal class SessionStorage(private val preferences: SharedPreferences) : SessionManager {
+    constructor(application: Application) : this(
+        application.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE),
     )
     private val mutex = Mutex()
     private val json = Json {
